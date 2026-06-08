@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Food Ordering System</title>
+<style>
+body{font-family:Arial;max-width:1100px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.card,.cart,.pay{border:1px solid #ddd;padding:15px;border-radius:8px}
+button{padding:8px 12px}
+</style>
+</head>
+<body>
+<h1>Food Ordering System</h1>
+<select id="table"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<div class="grid" id="menu"></div>
+<div class="cart"><h2>Cart</h2><div id="cart"></div><h3>Total: $<span id="total">0</span></h3></div>
+<div class="pay">
+<input id="holder" placeholder="Card Holder"><br><br>
+<input id="card" placeholder="Card Number"><br><br>
+<input id="exp" placeholder="MM/YY"><br><br>
+<input id="cvv" placeholder="CVV"><br><br>
+<button onclick="payNow()">Pay Now</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig={
+ apiKey:"YOUR_API_KEY",
+ authDomain:"YOUR_PROJECT.firebaseapp.com",
+ databaseURL:"YOUR_DATABASE_URL",
+ projectId:"YOUR_PROJECT_ID"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+
+const foods=[
+{name:"Fried Rice",price:8},
+{name:"Fruit Juice",price:3},
+{name:"Burger",price:6},
+{name:"Pizza",price:10}
+];
+
+const cart={};
+const menu=document.getElementById("menu");
+
+foods.forEach(f=>{
+ const d=document.createElement("div");
+ d.className="card";
+ d.innerHTML=`<h3>${f.name}</h3><p>$${f.price}</p><button>Add</button>`;
+ d.querySelector("button").onclick=()=>{cart[f.name]=(cart[f.name]||0)+1;render();};
+ menu.appendChild(d);
+});
+
+function render(){
+ let html="",total=0;
+ foods.forEach(f=>{
+  const q=cart[f.name]||0;
+  if(q){html+=`${f.name} x ${q}<br>`;total+=q*f.price;}
+ });
+ document.getElementById("cart").innerHTML=html;
+ document.getElementById("total").textContent=total;
+}
+
+window.payNow=async()=>{
+ let total=+document.getElementById("total").textContent;
+ if(total===0){alert("Cart empty");return;}
+ const order={
+  orderId:Date.now().toString(),
+  tableNumber:+document.getElementById("table").value,
+  items:cart,
+  totalPrice:total,
+  status:"Pending"
+ };
+ await push(ref(db,"orders"),order);
+ alert("Payment Successful & Order Sent");
+ location.reload();
+};
+</script>
+</body>
+</html>
